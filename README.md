@@ -36,7 +36,7 @@ window.DATA = {
     { text: "Du er så flot, at jeg helt glemte min scorereplik", cat: "sød" },
   ],
   questions: [
-    { text: "Livet må forstås baglæns, men må leves forlæns.", cat: "citat", by: "Søren Kierkegaard" }
+    { text: "Hvad vil du gerne have, folk siger om dig, efter du er død?", cat: "dyb" }
   ]
 };
 ```
@@ -55,9 +55,10 @@ Actions-fanen.
 
 **Versionsnumrene i `index.html` skal med op, hver gang en fil ændres.** Der står
 `style.css?v=33` og `app.js?v=34` — tallet er der, fordi browserne ellers kan
-blive ved at bruge den gamle udgave fra cachen. Ændrer du `app.js`, sæt tallet op
-(begge steder: filnavnet i `index.html`; kun den fil der er rørt). `data.js` har
-sit eget nummer af samme grund.
+blive ved at bruge den gamle udgave fra cachen. Har du rørt `app.js`, sætter du
+`app.js`-tallet op det ene sted, det står: ved filnavnet i `index.html`. Hver fil
+har sit eget nummer, så kun den, der er ændret, skal have et nyt. `data.js` har
+sit af samme grund.
 
 ## Skuffen
 
