@@ -49,9 +49,17 @@ plejer at blive rettet.
 ## Sådan bliver den udgivet
 
 Et push til `main` sætter gang i `.github/workflows/pages.yml`, som lægger hele
-roden op på GitHub Pages. Der er intet at bygge og intet at køre: det, der står i
-repoet, er det, der bliver serveret. Kørslen kan også startes i hånden fra
-Actions-fanen.
+roden op på GitHub Pages og — med rsync over SSH — i mappen `~/breve` på
+webhotellet hos Simply, som `breve.villadsclaes.dk` peger på. Der er intet at
+bygge og intet at køre: det, der står i repoet, er det, der bliver serveret.
+Kørslen kan også startes i hånden fra Actions-fanen; slår du **opsætning** til
+dér, kommer `skuffe/opsaet.php` med op, og næste almindelige kørsel fjerner den
+igen. `skuffe/config.php` og SQLite-filer på serveren bliver aldrig rørt.
+
+Webhotel-jobbet bruger to secrets i repoet: `SIMPLY_SSH_KEY` (en privat
+ed25519-nøgle, hvis offentlige del er lagt ind under *SSH Keys* i Simplys
+kontrolpanel) og `SIMPLY_KNOWN_HOSTS` (output af
+`ssh-keyscan -t ed25519 ssh.simply.com`).
 
 **Versionsnumrene i `index.html` skal med op, hver gang en fil ændres.** Der står
 `style.css?v=33` og `app.js?v=34` — tallet er der, fordi browserne ellers kan

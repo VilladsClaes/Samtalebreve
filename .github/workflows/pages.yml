@@ -1,14 +1,20 @@
 name: Udgiv brevet
 
 # Brevet er en flad side: index.html, app.js, data.js og style.css.
-# Hver gang main får nyt indhold, lægges filerne direkte op på GitHub Pages,
-# så adressen altid viser den nyeste version uden at du skal gøre noget.
+# Hver gang main får nyt indhold, lægges filerne direkte op på GitHub Pages og
+# på webhotellet (breve.villadsclaes.dk), så begge adresser altid viser den
+# nyeste version uden at du skal gøre noget.
 
 on:
   push:
     branches: [main]
   # så du også kan udgive manuelt fra Actions-fanen
   workflow_dispatch:
+    inputs:
+      opsaetning:
+        description: "Læg også skuffe/opsaet.php op (kun til opsætningen — næste kørsel fjerner den igen)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,3 +49,42 @@ jobs:
       - name: Læg den op
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # breve.villadsclaes.dk ligger på webhotellet hos Simply, i mappen ~/breve
+  # ved siden af public_html — der kan skuffens PHP køre. rsync lægger de samme
+  # filer op over SSH. Det, serveren selv har skrevet (config.php og en
+  # eventuel SQLite-fil), er udelukket og bliver derfor heller ikke slettet.
+  # opsaet.php må ikke ligge fremme, når den er brugt: den holdes tilbage fra
+  # afsendelsen (-s), så --delete fjerner den på serveren — medmindre kørslen
+  # er startet i hånden med »opsætning« slået til.
+  webhotel:
+    runs-on: ubuntu-latest
+    environment:
+      name: webhotel
+      url: https://breve.villadsclaes.dk/
+    steps:
+      - name: Hent filerne
+        uses: actions/checkout@v7
+
+      - name: Læg nøglen frem
+        env:
+          SIMPLY_SSH_KEY: ${{ secrets.SIMPLY_SSH_KEY }}
+          SIMPLY_KNOWN_HOSTS: ${{ secrets.SIMPLY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SIMPLY_SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SIMPLY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+
+      - name: Læg den op på webhotellet
+        env:
+          OPSAETNING: ${{ inputs.opsaetning }}
+        run: |
+          opsaet=(--filter='-s skuffe/opsaet.php')
+          if [ "$OPSAETNING" = "true" ]; then opsaet=(); fi
+          rsync -rlz --delete --itemize-changes \
+            --exclude='.git/' --exclude='.github/' --exclude='.gitattributes' --exclude='.gitignore' \
+            --exclude='skuffe/config.php' --exclude='skuffe/*.sqlite' --exclude='skuffe/*.sqlite-*' \
+            --filter='-s skuffe/skema.sql' --filter='-s skuffe/config.php.example' --filter='-s *.md' \
+            "${opsaet[@]}" \
+            ./ villadsclaes.dk@ssh.simply.com:breve/
