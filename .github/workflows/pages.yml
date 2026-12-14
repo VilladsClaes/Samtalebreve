@@ -72,7 +72,12 @@ jobs:
           SIMPLY_KNOWN_HOSTS: ${{ secrets.SIMPLY_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
-          printf '%s\n' "$SIMPLY_SSH_KEY" > ~/.ssh/id_ed25519
+          key_raw="$SIMPLY_SSH_KEY"
+          if printf '%s' "$key_raw" | grep -q 'BEGIN OPENSSH PRIVATE KEY'; then
+            printf '%s' "$key_raw" | sed 's/\\n/\n/g' | tr -d '\r' > ~/.ssh/id_ed25519
+          else
+            printf '%s' "$key_raw" | tr -d '\r' | base64 -d > ~/.ssh/id_ed25519
+          fi
           : > ~/.ssh/known_hosts
           if [ -n "$SIMPLY_KNOWN_HOSTS" ]; then
             printf '%s\n' "$SIMPLY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
