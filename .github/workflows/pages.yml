@@ -73,7 +73,11 @@ jobs:
         run: |
           mkdir -p ~/.ssh
           printf '%s\n' "$SIMPLY_SSH_KEY" > ~/.ssh/id_ed25519
-          printf '%s\n' "$SIMPLY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          : > ~/.ssh/known_hosts
+          if [ -n "$SIMPLY_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SIMPLY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          fi
+          ssh-keyscan -t ed25519 ssh.simply.com >> ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_ed25519
 
       - name: Læg den op på webhotellet
