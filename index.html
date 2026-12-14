@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#140f0b">
   <title>Dagens brev</title>
   <meta name="description" content="Et kompliment og dagens spørgsmål, skrevet på en gammel skrivemaskine.">
   <!-- den udgivne adresse: bruges når et brev skal sendes videre som link -->
@@ -10,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
 </head>
 <body>
 
@@ -32,11 +33,11 @@
 
         <section class="writing" id="writing" hidden>
           <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatering">
-            <button type="button" data-cmd="bold" title="Fed"><b>B</b></button>
-            <button type="button" data-cmd="italic" title="Kursiv"><i>I</i></button>
-            <button type="button" data-cmd="underline" title="Understreget"><u>U</u></button>
-            <button type="button" data-cmd="insertUnorderedList" title="Punktliste">&#8226;&#8212;</button>
-            <button type="button" data-cmd="removeFormat" title="Ryd formatering">&#10005;</button>
+            <button type="button" data-cmd="bold" title="Fed" aria-label="Fed"><b>B</b></button>
+            <button type="button" data-cmd="italic" title="Kursiv" aria-label="Kursiv"><i>I</i></button>
+            <button type="button" data-cmd="underline" title="Understreget" aria-label="Understreget"><u>U</u></button>
+            <button type="button" data-cmd="insertUnorderedList" title="Punktliste" aria-label="Punktliste">&#8226;&#8212;</button>
+            <button type="button" data-cmd="removeFormat" title="Ryd formatering" aria-label="Ryd formatering">&#10005;</button>
           </div>
           <div class="editor" id="editor" contenteditable="true" spellcheck="true"
                inputmode="text" enterkeyhint="enter" autocapitalize="sentences"
@@ -66,9 +67,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <div class="hint" id="hint" role="button" tabindex="0">
+  <button type="button" class="hint" id="hint" aria-label="Tænd skrivemaskinen">
     <span class="hint__key">&#9095;</span> tryk for at t&aelig;nde skrivemaskinen
-  </div>
+  </button>
 
   <div class="controls">
     <button class="ctl" id="btnMusic" type="button" aria-pressed="true" title="Klaver-musik til/fra">
@@ -77,22 +78,22 @@
     <button class="ctl" id="btnSound" type="button" aria-pressed="true" title="Skrivemaskine-lyde til/fra">
       <span class="ctl__ico">&#9835;</span><span class="ctl__txt">anslag</span>
     </button>
-    <button class="ctl" id="btnAdmin" type="button" title="Rediger komplimenter og spørgsmål">
+    <button class="ctl" id="btnAdmin" type="button" title="Rediger komplimenter og spørgsmål" aria-haspopup="dialog" aria-controls="adminPane" aria-expanded="false">
       <span class="ctl__ico">&#9998;</span><span class="ctl__txt">indhold</span>
     </button>
-    <button class="ctl" id="btnSkuffe" type="button" title="De breve, du har sendt videre">
+    <button class="ctl" id="btnSkuffe" type="button" title="De breve, du har sendt videre" aria-haspopup="dialog" aria-controls="skuffePane" aria-expanded="false">
       <span class="ctl__ico">&#9636;</span><span class="ctl__txt">skuffen</span><b class="ctl__n" id="skuffeCount" hidden>0</b>
     </button>
   </div>
 
   <!-- panelet hvor indholdet passes (kun for dig) -->
   <div class="admin" id="admin" hidden>
-    <div class="admin__pane" role="dialog" aria-modal="true" aria-label="Rediger indhold">
+    <div class="admin__pane" id="adminPane" role="dialog" aria-modal="true" aria-label="Rediger indhold">
       <header class="admin__top">
         <h2 class="admin__title">Rediger indhold</h2>
-        <div class="admin__tabs" id="adminTabs" role="tablist">
-          <button type="button" class="admin__tab is-on" data-list="compliments" role="tab">komplimenter <b id="adminCountC">0</b></button>
-          <button type="button" class="admin__tab" data-list="questions" role="tab">spørgsmål <b id="adminCountQ">0</b></button>
+        <div class="admin__tabs" id="adminTabs" role="tablist" aria-label="Vælg liste">
+          <button type="button" class="admin__tab is-on" data-list="compliments" role="tab" aria-selected="true" tabindex="0">komplimenter <b id="adminCountC">0</b></button>
+          <button type="button" class="admin__tab" data-list="questions" role="tab" aria-selected="false" tabindex="-1">spørgsmål <b id="adminCountQ">0</b></button>
         </div>
         <button type="button" class="admin__icon" id="adminClose" aria-label="Luk panelet">&#10005;</button>
       </header>
@@ -161,7 +162,7 @@
 
   <!-- skuffen: de breve du har sendt videre (kun for dig) -->
   <div class="skuffe" id="skuffe" hidden>
-    <div class="skuffe__pane" role="dialog" aria-modal="true" aria-label="Skuffen med breve sendt videre">
+    <div class="skuffe__pane" id="skuffePane" role="dialog" aria-modal="true" aria-label="Skuffen med breve sendt videre">
       <header class="skuffe__top">
         <h2 class="skuffe__title">Skuffen</h2>
         <button type="button" class="skuffe__icon" id="skuffeClose" aria-label="Luk skuffen">&#10005;</button>
@@ -199,6 +200,6 @@
   </div>
 
   <script src="data.js?v=26"></script>
-  <script src="app.js?v=34"></script>
+  <script src="app.js?v=35"></script>
 </body>
 </html>

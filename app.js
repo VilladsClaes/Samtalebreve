@@ -37,6 +37,7 @@
   const toast = document.getElementById('toast');
   const btnSkuffe = document.getElementById('btnSkuffe');
   const skuffe = document.getElementById('skuffe');
+  const skuffePane = document.getElementById('skuffePane');
   const skuffeList = document.getElementById('skuffeList');
   const skuffeEmpty = document.getElementById('skuffeEmpty');
   const skuffeCount = document.getElementById('skuffeCount');
@@ -101,7 +102,9 @@
   function addSplat(x, y, opts) {
     opts = opts || {};
     const el = document.createElement('div');
-    el.className = 'splat' + (opts.dry ? ' splat--dry' : '');
+    el.className = 'splat'
+      + (opts.dry ? ' splat--dry' : '')
+      + (opts.drip ? ' splat--drip' : '');
     const s = opts.size != null ? opts.size : rand(2, 6.5);
     el.style.setProperty('--s', s.toFixed(1) + 'px');
     el.style.setProperty('--a', (opts.alpha != null ? opts.alpha : rand(0.32, 0.78)).toFixed(2));
@@ -263,6 +266,56 @@
     g.gain.exponentialRampToValueAtTime(0.0005, t + 0.8);
     src.connect(bp); bp.connect(g); g.connect(this.sfx);
     src.start(t); src.stop(t + 0.85);
+  };
+
+  // en lille, våd blækdråbe
+  AudioEngine.prototype.inkDrop = function () {
+    const ctx = this.ctx, t = ctx.currentTime;
+
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(rand(260, 340), t);
+    o.frequency.exponentialRampToValueAtTime(rand(120, 180), t + 0.07);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(rand(0.008, 0.016), t + 0.01);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+    o.connect(og); og.connect(this.sfx);
+    o.start(t); o.stop(t + 0.13);
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    src.playbackRate.value = rand(0.86, 1.02);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = rand(700, 1200);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(rand(0.006, 0.012), t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    src.connect(lp); lp.connect(g); g.connect(this.sfx);
+    src.start(t); src.stop(t + 0.1);
+  };
+
+  // papiret giver en lille knirken, når det flyttes
+  AudioEngine.prototype.paperSettle = function () {
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.loop = true;
+    src.playbackRate.value = rand(0.55, 0.78);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(520, t);
+    bp.frequency.linearRampToValueAtTime(980, t + 0.24);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(rand(0.015, 0.026), t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+    src.connect(bp); bp.connect(g); g.connect(this.sfx);
+    src.start(t); src.stop(t + 0.36);
   };
 
   /* ---- klaveret: få, langsomme, bløde toner med meget rum ---- */
@@ -432,10 +485,13 @@
     if (Math.random() > 0.13) return;
     const r = ch.getBoundingClientRect();
     const p = pointOnSheet(r);
+    const drip = !reduceMotion && Math.random() < 0.22;
     makeSplat(p.x + rand(-6, 6), p.y + rand(0, r.height), {
       size: rand(1.6, 6),
-      alpha: rand(0.28, 0.72)
+      alpha: rand(0.28, 0.72),
+      drip: drip
     });
+    if (drip && audio && Math.random() < 0.34) audio.inkDrop();
   }
 
   async function typeLine(lineEl, text, token) {
@@ -625,7 +681,9 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     const p = pointOnSheet(r);
     const x = p.x + r.width / 2 + rand(-7, 7);
     const y = p.y + r.height * rand(0.15, 1.05);
-    makeSplat(x, y, { size: rand(2.4, 9), alpha: rand(0.45, 0.9) });
+    const drip = !reduceMotion && Math.random() < 0.3;
+    makeSplat(x, y, { size: rand(2.4, 9), alpha: rand(0.45, 0.9), drip: drip });
+    if (drip && audio && Math.random() < 0.45) audio.inkDrop();
     if (Math.random() < 0.3) {
       makeSplat(x + rand(-10, 10), y + rand(-7, 7), {
         size: rand(1, 3.6),
@@ -1061,6 +1119,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (token !== runToken) return;
     if (!state.skip) await sleep(420);
     tape.classList.add('is-on');          // klask tapen på, lige før der skrives
+    if (audio) audio.paperSettle();
     if (!state.skip) await sleep(380);    // lad den falde til ro, før der skrives på den
     await typeLine(lineCompliment, lineOf(compliment), token);
     if (token !== runToken) return;
@@ -1130,6 +1189,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     hint.innerHTML = got
       ? '<span class="hint__key">&#8617;</span> et svar til dig \u2014 tryk for at l\u00e6se det'
       : '<span class="hint__key">&#9095;</span> et brev til dig \u2014 tryk for at l\u00e6se det';
+    hint.setAttribute('aria-label', got ? 'Læs svaret' : 'Læs brevet');
   }
 
   hint.addEventListener('click', begin);
@@ -1813,7 +1873,11 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   function closeDrawer() {
     if (guest || skuffe.hidden) return;
     skuffe.classList.remove('is-on');
+    setExpanded(btnSkuffe, false);
     setTimeout(function () { skuffe.hidden = true; }, 200);
+    if (lastFocusBeforeDrawer && lastFocusBeforeDrawer.focus) {
+      setTimeout(function () { lastFocusBeforeDrawer.focus(); }, 0);
+    }
   }
 
   function clearDrawer() {
@@ -2153,6 +2217,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
      ============================================================ */
 
   const admin = document.getElementById('admin');
+  const adminPane = document.getElementById('adminPane');
   const adminTabs = document.getElementById('adminTabs');
   const adminList = document.getElementById('adminList');
   const adminListHint = document.getElementById('adminListHint');
@@ -2171,6 +2236,19 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   const adminDupeSens = document.getElementById('adminDupeSens');
   const adminDupeAll = document.getElementById('adminDupeAll');
   const adminDupesBoth = document.getElementById('adminDupesBoth');
+
+  let lastFocusBeforeAdmin = null;
+  let lastFocusBeforeDrawer = null;
+
+  function setExpanded(btn, open) {
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  function focusFirstWithin(root, selector) {
+    if (!root) return;
+    const target = root.querySelector(selector || 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (target && target.focus) target.focus();
+  }
 
   let adminWhich = 'compliments';
   let adminIndex = 0;
@@ -2544,7 +2622,10 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (adminWhich === key) return;
     adminWhich = key;
     Array.prototype.forEach.call(adminTabs.children, function (t) {
-      t.classList.toggle('is-on', t.dataset.list === key);
+      const on = t.dataset.list === key;
+      t.classList.toggle('is-on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
     });
     renderCats();
   }
@@ -2802,21 +2883,28 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
 
   function openAdmin() {
     if (!admin.hidden) return;
+    lastFocusBeforeAdmin = document.activeElement;
     admin.hidden = false;
     void admin.offsetHeight;      // genberegn, så toningen kommer med — og panelet altid står frem
     admin.classList.add('is-on');
+    setExpanded(btnAdmin, true);
     renderCounts();
     renderCats();
     renderEditor();
     renderList(true);
     status('rettelser gemmes af sig selv i denne browser');
+    focusFirstWithin(adminPane, '#adminSearch, #adminText, #adminClose');
   }
 
   function closeAdmin() {
     if (admin.hidden) return;
     flushEdit();
     admin.classList.remove('is-on');
+    setExpanded(btnAdmin, false);
     setTimeout(function () { admin.hidden = true; }, 200);
+    if (lastFocusBeforeAdmin && lastFocusBeforeAdmin.focus) {
+      setTimeout(function () { lastFocusBeforeAdmin.focus(); }, 0);
+    }
   }
 
   btnAdmin.addEventListener('click', openAdmin);
@@ -2836,15 +2924,34 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     const b = e.target.closest('.admin__tab');
     if (!b) return;
     flushEdit();
-    adminWhich = b.dataset.list;
+    setTab(b.dataset.list);
     adminIndex = 0;
     adminPos = 0;
     adminSearch.value = '';
     adminCat.value = '';
-    Array.prototype.forEach.call(adminTabs.children, function (t) { t.classList.toggle('is-on', t === b); });
     renderCats();
     renderEditor();
     renderList(true);
+  });
+
+  adminTabs.addEventListener('keydown', function (e) {
+    const tabs = Array.prototype.slice.call(adminTabs.querySelectorAll('.admin__tab'));
+    if (!tabs.length) return;
+    const current = e.target.closest('.admin__tab');
+    if (!current) return;
+    const at = tabs.indexOf(current);
+    if (at < 0) return;
+
+    let next = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (at + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (at - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    else return;
+
+    e.preventDefault();
+    tabs[next].click();
+    tabs[next].focus();
   });
 
   adminList.addEventListener('click', function (e) {

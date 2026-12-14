@@ -96,6 +96,7 @@ body {
   opacity: .05;
   mix-blend-mode: multiply;
   border-radius: inherit;
+  animation: grainDrift 24s ease-in-out infinite alternate;
 }
 /* langsom aldring i papiret */
 .sheet__mottle {
@@ -107,6 +108,7 @@ body {
   opacity: .05;
   mix-blend-mode: multiply;
   border-radius: inherit;
+  animation: mottleDrift 36s linear infinite alternate;
 }
 /* kanter: en antydning af relief og slid */
 .sheet__edge {
@@ -118,6 +120,16 @@ body {
     inset 0 0 0 1px rgba(88, 68, 42, .13),
     inset 0 0 120px rgba(120, 92, 52, .16),
     inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+@keyframes grainDrift {
+  from { transform: translate3d(-1.5px, -1px, 0) scale(1.002); opacity: .048; }
+  to   { transform: translate3d(1.5px, 1px, 0) scale(1.008); opacity: .068; }
+}
+
+@keyframes mottleDrift {
+  from { transform: translate3d(0, 0, 0) scale(1.01); }
+  to   { transform: translate3d(-3px, 2px, 0) scale(1.03); }
 }
 
 /* ---------- teksten ---------- */
@@ -283,9 +295,32 @@ body {
   filter: blur(var(--bl, .2px));
   animation: splatHit 260ms cubic-bezier(.15, .9, .3, 1) both;
 }
+.splat::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 76%;
+  width: max(1px, calc(var(--s) * .16));
+  height: max(2px, calc(var(--s) * 1.6));
+  transform: translateX(-50%) scaleY(0);
+  transform-origin: top center;
+  border-radius: 999px;
+  background: linear-gradient(180deg,
+      rgba(22, 18, 14, calc(var(--a) * .65)) 0%,
+      rgba(22, 18, 14, calc(var(--a) * .18)) 100%);
+  opacity: 0;
+}
+.splat.splat--drip::after {
+  opacity: .7;
+  animation: splatDrip 620ms cubic-bezier(.2, .75, .35, 1) 40ms both;
+}
 @keyframes splatHit {
   from { transform: translate(-50%, -50%) rotate(var(--rot)) scale(.25); opacity: 0; }
   to   { transform: translate(-50%, -50%) rotate(var(--rot)) scale(1);   opacity: 1; }
+}
+@keyframes splatDrip {
+  from { transform: translateX(-50%) scaleY(0); }
+  to   { transform: translateX(-50%) scaleY(1); }
 }
 .splat--dry {
   background: radial-gradient(closest-side,
@@ -399,6 +434,11 @@ body {
      står stille, så det ser ud som om mellemrummet ikke kom med */
   white-space: pre-wrap;
 }
+.editor:focus-visible {
+  outline: 2px solid rgba(47, 40, 32, .62);
+  outline-offset: 3px;
+  background: rgba(255, 253, 245, .45);
+}
 .editor:empty::before {
   content: attr(data-placeholder);
   color: rgba(70, 56, 40, .34);
@@ -478,6 +518,8 @@ body {
 /* ---------- hint ---------- */
 
 .hint {
+  border: 0;
+  background: transparent;
   position: fixed;
   left: 50%;
   bottom: clamp(18px, 4vh, 40px);
@@ -501,6 +543,10 @@ body {
   margin-right: 8px;
 }
 .hint.is-gone { opacity: 0; pointer-events: none; }
+.hint:focus-visible {
+  outline: 2px solid rgba(240, 226, 196, .88);
+  outline-offset: 6px;
+}
 @keyframes hintPulse { 0%, 100% { opacity: .5; } 50% { opacity: .92; } }
 
 /* ---------- kontroller ---------- */
@@ -533,6 +579,10 @@ body {
   transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
 }
 .ctl:hover { color: #f4e8cd; border-color: rgba(238, 224, 194, .4); }
+.ctl:focus-visible {
+  outline: 2px solid rgba(244, 232, 205, .88);
+  outline-offset: 2px;
+}
 .ctl[aria-pressed="false"] { color: rgba(238, 224, 194, .32); }
 .ctl[aria-pressed="false"] .ctl__ico { opacity: .4; }
 .ctl__ico { font-size: .95rem; line-height: 1; }
@@ -608,6 +658,19 @@ body {
 }
 .admin__tab b { font-weight: 400; opacity: .55; }
 .admin__tab:hover, .admin__row button:hover, .admin__icon:hover { background: #fff8e8; }
+.admin__tab:focus-visible,
+.admin__row button:focus-visible,
+.admin__icon:focus-visible,
+.admin__find input:focus-visible,
+.admin__find select:focus-visible,
+.admin__field input:focus-visible,
+.admin__field textarea:focus-visible,
+.admin__mini:focus-visible,
+.toolbar button:focus-visible,
+.actions button:focus-visible {
+  outline: 2px solid rgba(47, 40, 32, .62);
+  outline-offset: 2px;
+}
 .admin__tab.is-on { background: #2f2820; border-color: #2f2820; color: #f6ecd6; }
 .admin__tab.is-on b { opacity: .75; }
 .admin__tab.is-on:hover { background: #3d332a; }
@@ -818,6 +881,16 @@ body {
 }
 .skuffe__icon { margin-left: auto; padding: 5px 9px; line-height: 1; }
 .skuffe__icon:hover, .skuffe__row button:hover { background: #fff8e8; }
+.skuffe__icon:focus-visible,
+.skuffe__row button:focus-visible,
+.skuffe__copy:focus-visible,
+.skuffe__open:focus-visible,
+.skuffe__login input:focus-visible,
+.skuffe__login button:focus-visible,
+.skuffe__syncRow button:focus-visible {
+  outline: 2px solid rgba(47, 40, 32, .62);
+  outline-offset: 2px;
+}
 
 .skuffe__note {
   margin: 0;
@@ -1050,11 +1123,13 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sheet { animation: none; }
+  .sheet__grain, .sheet__mottle { animation: none; }
   .hint { animation: none; opacity: .8; }
   .ch { transition: none; }
   .tape { opacity: 1; }
   .tape.is-on { animation: none; }
   .splat { animation: none; }
+  .splat::after { animation: none !important; transform: translateX(-50%) scaleY(0); }
   .caret { animation: none; opacity: .8; }
   .writing { transition-duration: 600ms; }
   .toolbar, .signoff { transition-duration: 600ms; }
