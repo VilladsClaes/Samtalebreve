@@ -119,10 +119,12 @@ siger:
    login køre over HTTPS.
 
 **Om serveren:** `villadsclaes.dk` svarer med `Microsoft-IIS/10.0`, altså
-Windows. `.htaccess` bliver ignoreret; `web.config` i roden og i `skuffe/`
-lukker i stedet for direkte hentning af `config.php` og `.sqlite`, og
-sætter MIME-typen for skrifterne. PHP skal kunne køre i mappen, ellers
-bliver skuffen kun i browseren.
+Windows/ASP. `.htaccess` bliver ignoreret; `web.config` i roden og i
+`skuffe/` lukker for direkte hentning af `config.php` og `.sqlite`.
+PHP-filer bliver ikke kørt på det hotel. Brevet virker alligevel, fordi
+det er statiske filer. Skuffen bliver i browseren, indtil hotellet
+skiftes til PHP under **Website → Change to ASP/PHP**. Det skift gælder
+hele `villadsclaes.dk`, ikke kun `breve`.
 
 ## Krav
 

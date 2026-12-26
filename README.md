@@ -25,7 +25,7 @@ breve følger med til andre maskiner.
 | `logic.js` | de rene funktioner til fingeraftryk, dato, tone og del-link |
 | `style.css` | papiret, blækket, malertapen og tastaturet — også til udskrift og reduceret bevægelse |
 | `data.js` | indholdet: `window.DATA.compliments` og `window.DATA.questions` |
-| `fonts/` | Special Elite og Courier Prime, så siden ikke henter skrift fra Google |
+| `fonts/` | Special Elite og Courier Prime som WOFF og TTF, så siden ikke henter skrift fra Google |
 | `og.png` | billedet, et delt link viser i forhåndsvisningen |
 | `favicon.svg` og `apple-touch-icon.png` | ikonet i fanen og på hjemmeskærmen |
 | `skuffe/` | den valgfrie backend (PHP + MySQL/SQLite); se [skuffe/LAES-MIG.md](skuffe/LAES-MIG.md) |
@@ -93,6 +93,9 @@ ingen e-mail, ingen deling. Opsætningen står i
 
 `skuffe/config.php` indeholder databasekodeordet. Den ligger i `.gitignore`.
 På IIS lukker `web.config` for direkte hentning af `config.php` og `.sqlite`.
+Hotellet er Windows/ASP, så PHP-skuffen kører ikke dér. Brevet selv er
+statiske filer og virker. Skuffen bliver i browseren, medmindre hotellet
+skiftes til PHP.
 
 ## Del-linket
 

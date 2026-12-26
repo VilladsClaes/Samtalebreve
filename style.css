@@ -4,28 +4,32 @@
 
 @font-face {
   font-family: 'Special Elite';
-  src: url('fonts/SpecialElite-Regular.ttf') format('truetype');
+  src: url('fonts/SpecialElite-Regular.woff') format('woff'),
+       url('fonts/SpecialElite-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Courier Prime';
-  src: url('fonts/CourierPrime-Regular.ttf') format('truetype');
+  src: url('fonts/CourierPrime-Regular.woff') format('woff'),
+       url('fonts/CourierPrime-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Courier Prime';
-  src: url('fonts/CourierPrime-Bold.ttf') format('truetype');
+  src: url('fonts/CourierPrime-Bold.woff') format('woff'),
+       url('fonts/CourierPrime-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Courier Prime';
-  src: url('fonts/CourierPrime-Italic.ttf') format('truetype');
+  src: url('fonts/CourierPrime-Italic.woff') format('woff'),
+       url('fonts/CourierPrime-Italic.ttf') format('truetype');
   font-weight: 400;
   font-style: italic;
   font-display: swap;

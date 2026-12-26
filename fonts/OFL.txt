@@ -1,7 +1,4 @@
-These fonts are licensed under the SIL Open Font License, Version 1.1.
+Skrifterne i denne mappe:
 
-- Special Elite
-- Courier Prime
-
-The full license text is in OFL-CourierPrime.txt.
-OFL FAQ: https://scripts.sil.org/OFL
+- Special Elite — Apache License 2.0. Se LICENSE-SpecialElite.txt
+- Courier Prime — SIL Open Font License 1.1. Se OFL-CourierPrime.txt

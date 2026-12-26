@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir -p .pages/fonts
           cp index.html app.js logic.js data.js style.css favicon.svg og.png apple-touch-icon.png .pages/
-          cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .pages/fonts/
+          cp fonts/*.ttf fonts/*.woff fonts/OFL.txt fonts/OFL-CourierPrime.txt fonts/LICENSE-SpecialElite.txt .pages/fonts/
 
       - name: Pak siden
         uses: actions/upload-pages-artifact@v5
@@ -110,7 +110,7 @@ jobs:
         run: |
           mkdir -p .deploy/fonts .deploy/skuffe
           cp index.html app.js logic.js data.js style.css favicon.svg og.png apple-touch-icon.png web.config .deploy/
-          cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .deploy/fonts/
+          cp fonts/*.ttf fonts/*.woff fonts/OFL.txt fonts/OFL-CourierPrime.txt fonts/LICENSE-SpecialElite.txt .deploy/fonts/
           cp skuffe/api.php skuffe/.htaccess skuffe/web.config .deploy/skuffe/
           if [ "$OPSAETNING" = "true" ]; then cp skuffe/opsaet.php .deploy/skuffe/; fi
 
@@ -171,8 +171,10 @@ jobs:
             echo "skuffe/web.config bliver afvist af IIS."
             exit 1
           fi
-          if ! echo "$api" | grep -q 'skuffen\|"ok"\|logget\|fejl'; then
+          if echo "$api" | grep -q '404.3\|extension configuration'; then
+            echo "Windows-hotellet kører ikke PHP. Brevet virker, og skuffen bliver i browseren."
+          elif ! echo "$api" | grep -q 'skuffen\|"ok"\|logget\|fejl'; then
             echo "skuffe/api.php svarer ikke med JSON."
             exit 1
           fi
-          curl -fsSI --max-time 20 https://breve.villadsclaes.dk/fonts/SpecialElite-Regular.ttf >/dev/null
+          curl -fsSI --max-time 20 https://breve.villadsclaes.dk/fonts/SpecialElite-Regular.woff >/dev/null

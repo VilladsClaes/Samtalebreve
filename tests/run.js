@@ -108,6 +108,14 @@ test('skuffe web.config does not re-add the sqlite block from the root', functio
   assert.ok(!/fileExtension="\.sqlite"/.test(child), 'skuffe/web.config må ikke tilføje .sqlite igen');
 });
 
+test('self-hosted fonts are real font files, not HTML downloads', function () {
+  ['SpecialElite-Regular.ttf', 'SpecialElite-Regular.woff', 'CourierPrime-Regular.woff'].forEach(function (name) {
+    const buf = fs.readFileSync(path.join(root, 'fonts', name));
+    const magic = buf.slice(0, 4).toString('ascii');
+    assert.ok(magic === '\x00\x01\x00\x00' || magic === 'wOFF' || magic === 'OTTO', name + ' er ikke en skriftfil');
+  });
+});
+
 test('index.html cache versions exist for local assets', function () {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   ['style.css', 'data.js', 'logic.js', 'app.js'].forEach(function (file) {
