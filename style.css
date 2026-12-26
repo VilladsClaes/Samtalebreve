@@ -2,6 +2,35 @@
    Dagens brev — ædelt papir, gammel skrivemaskine, lidt for meget blæk
    ============================================================ */
 
+@font-face {
+  font-family: 'Special Elite';
+  src: url('fonts/SpecialElite-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('fonts/CourierPrime-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('fonts/CourierPrime-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Courier Prime';
+  src: url('fonts/CourierPrime-Italic.ttf') format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root {
   --ink:        #1b1712;
   --ink-soft:   #453b2e;
@@ -35,6 +64,24 @@ body {
 }
 
 ::selection { background: rgba(60, 46, 30, .28); }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.line--note {
+  margin-top: 1.15em;
+  color: rgba(126, 58, 38, .88);
+  font-size: .86em;
+}
 
 /* ---------- skrivebordet under lampen ---------- */
 
@@ -599,6 +646,22 @@ body {
 }
 .ctl__n[hidden] { display: none; }
 
+.ctl--tone { gap: 6px; }
+.ctl--tone select {
+  font: inherit;
+  font-size: .68rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  max-width: 7.5em;
+}
+.ctl--tone select:focus-visible {
+  outline: 2px solid rgba(244, 232, 205, .88);
+  outline-offset: 2px;
+}
+
 /* ---------- panelet: pas indholdet (komplimenter og spørgsmål) ---------- */
 
 .admin {
@@ -1093,7 +1156,7 @@ body {
   }
   .sheet__grain, .sheet__mottle, .sheet__edge, .ink { display: none !important; }
 
-  .hint, .controls, .toast, .toolbar, .actions, .admin, .skuffe { display: none !important; }
+  .hint, .controls, .toast, .toolbar, .actions, .admin, .skuffe, .sr-only { display: none !important; }
   .caret { display: none !important; }
 
   /* alt skrevet skal stå frem, uanset animationer */

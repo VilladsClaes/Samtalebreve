@@ -8,13 +8,9 @@ og svar kan hentes på en hvilken som helst computer.
 Det er kun dig, der kan se den. Der er ingen oprettelse af brugere, ingen e-mail
 og ingen deling — serveren kender ét menneske: dig.
 
-> **Læs det her først.** `villadsclaes.dk` har allerede en side, og lige nu svarer
-> `breve.villadsclaes.dk` med *den samme* side (samme 7534 bytes, samme
-> indhold) — subdomænet er altså endnu ikke bundet til sin egen mappe. Lægger du
-> filerne op i den fælles webmappe nu, overskriver `index.html` og `app.js`
-> forsiden på `villadsclaes.dk`. **Bind derfor subdomænet til sin egen mappe i
-> panelet først**, og læg filerne der. Tjek efter med et hurtigt kig på begge
-> adresser: de skal vise hver sin side.
+> **Læs det her først.** `breve.villadsclaes.dk` peger på mappen `/breve`.
+> Udgivelsen lægger filerne der. Læg dem ikke i den mappe, `villadsclaes.dk`
+> bruger.
 
 ## Hvad der skal op (til `breve.villadsclaes.dk`)
 
@@ -25,6 +21,7 @@ Læg hele siden op, som den ligger — `index.html`, `app.js`, `style.css`,
 | --- | --- | --- |
 | `skuffe/api.php` | ja | selve lageret; det er den, siden taler med |
 | `skuffe/.htaccess` | ja | lukker for at hente `config.php` direkte (virker kun på Apache) |
+| `skuffe/web.config` | ja | samme lukning på IIS, som Simply kører her |
 | `skuffe/opsaet.php` | ja, midlertidigt | bruges én gang til at sætte det hele op — **slet den bagefter** |
 | `skuffe/skema.sql` | nej | kun hvis du hellere vil oprette tabellerne i phpMyAdmin |
 | `skuffe/config.php.example` | nej | en skabelon; `opsaet.php` skriver selv `config.php` |
@@ -94,10 +91,8 @@ på dem, så de kan vises ordret også på en maskine, der aldrig har set brevet
 
 ## Domænet
 
-Brevene bygger deres links af den adresse, siden bliver åbnet på — så snart
-siden ligger på `https://breve.villadsclaes.dk/`, peger nye breve derhen af sig
-selv. Den gamle adresse på GitHub Pages bliver liggende som en kopi, og
-`<link rel="canonical">` i `index.html` peger nu på det nye domæne.
+Brevene bygger deres links af den adresse, siden bliver åbnet på.
+`<link rel="canonical">` peger på `https://breve.villadsclaes.dk/`.
 
 ## På Simply.com (hed tidligere UnoEuro)
 
@@ -108,8 +103,9 @@ siger:
    *PHP Version*) vælges PHP, ikke ASP. Vælger man ASP, kører siden på Windows/IIS,
    hvor `.htaccess` ikke virker — og så skal `skuffe/.htaccess` blot slettes, for
    den behøves ikke. Vælg gerne PHP 8.0 eller nyere.
-2. **Webmappen er `public_html`.** Den kan ikke ændres. Det er dér, `index.html`,
-   `app.js`, `style.css`, `data.js` og mappen `skuffe/` skal ligge.
+2. **Subdomænets mappe er `/breve`.** Det er dér, `index.html`, `app.js`,
+   `style.css`, `data.js` og mappen `skuffe/` skal ligge. `public_html` hører
+   til `villadsclaes.dk`.
 3. **Databasen oprettes under MySQL** i kontrolpanelet — ikke i phpMyAdmin.
    Vært, navn, brugernavn og adgangskode står i velkomstmailen eller samme sted.
    Værten er typisk `localhost`.
@@ -119,18 +115,14 @@ siger:
    pakke et arkiv ud; FTP er den sikre vej (træk hele indholdet af mappen over i
    den mappe, subdomænet peger på). Findes der SSH på pakken, kan zip-filen også
    lægges op og pakkes ud med `unzip`.
-6. **Slå HTTPS til for subdomænet.** I dag svarer `breve.villadsclaes.dk` kun på
-   `http://` — der er endnu ikke et certifikat til subdomænet, så
-   `https://breve.villadsclaes.dk/` fejler. Certifikatet bestilles i panelet
-   (Simply.com udsteder det gratis), og bagefter virker adgangskoden og linkene
-   også over en sikker forbindelse. Indtil da virker siden fint over `http://`,
-   og breve sendt derfra får `http://`-links.
+6. **HTTPS.** Når filerne ligger i `/breve`, skal både forsiden og skuffens
+   login køre over HTTPS.
 
 **Om serveren:** `villadsclaes.dk` svarer med `Microsoft-IIS/10.0`, altså
-Windows. To ting følger af det: `.htaccess` bliver ignoreret (slet den gerne, den
-er ikke nødvendig — `config.php` bliver kørt som PHP og giver ingen tekst ud),
-og PHP skal være slået til for mappen. Står webhotellet til ASP, skiftes der til
-PHP i panelet.
+Windows. `.htaccess` bliver ignoreret; `web.config` i roden og i `skuffe/`
+lukker i stedet for direkte hentning af `config.php` og `.sqlite`. PHP skal
+være slået til for mappen. Står webhotellet til ASP, skiftes der til PHP i
+panelet.
 
 ## Krav
 

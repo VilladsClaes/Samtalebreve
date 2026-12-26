@@ -1,0 +1,7 @@
+These fonts are licensed under the SIL Open Font License, Version 1.1.
+
+- Special Elite
+- Courier Prime
+
+The full license text is in OFL-CourierPrime.txt.
+OFL FAQ: https://scripts.sil.org/OFL

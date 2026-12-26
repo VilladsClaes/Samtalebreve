@@ -11,6 +11,8 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const L = window.BrevLogic;
+  if (!L) throw new Error('logic.js mangler');
 
   const blobRadius = () => {
     const r = () => (randInt(38, 66)) + '%';
@@ -23,6 +25,9 @@
   const lineDate = document.getElementById('lineDate');
   const lineCompliment = document.getElementById('lineCompliment');
   const lineQuestion = document.getElementById('lineQuestion');
+  const lineNote = document.getElementById('lineNote');
+  const letterLive = document.getElementById('letterLive');
+  const toneSelect = document.getElementById('toneSelect');
   const repliesBox = document.getElementById('replies');
   const tape = document.getElementById('tape');
   const writing = document.getElementById('writing');
@@ -422,6 +427,12 @@
     }, 300);
   };
 
+  Piano.prototype.stop = function () {
+    if (!this.timer) return;
+    clearInterval(this.timer);
+    this.timer = null;
+  };
+
   AudioEngine.prototype.startMusic = function () {
     if (this.musicOn) return;
     if (!this.piano) this.piano = new Piano(this.ctx, this.musicBus);
@@ -439,6 +450,8 @@
     this.musicBus.gain.cancelScheduledValues(t);
     this.musicBus.gain.setValueAtTime(this.musicBus.gain.value, t);
     this.musicBus.gain.linearRampToValueAtTime(0, t + 1.2);
+    const piano = this.piano;
+    setTimeout(function () { if (piano) piano.stop(); }, 1300);
   };
 
   /* ============================================================
@@ -807,7 +820,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   /* ---------- indholdet: det der skrives på brevet ----------
      Alt indhold kan rettes i panelet (knappen »indhold« nederst).
      Ændringerne ligger i browserens lager og kan hentes ud som data.js. */
-  const STORE_KEY = 'dagensbrev.indhold';
+  const STORE_KEY = 'dagensbrev.indhold.v2';
 
   const textOf = (it) => (typeof it === 'string' ? it : (it && it.text) || '');
   const catOf = (it) => (typeof it === 'string' ? '' : (it && it.cat) || '');
@@ -865,25 +878,31 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     return item.text + (item.by ? ' — ' + item.by : '');
   }
 
+  function toneNow() {
+    return (prefs && prefs.tone) || 'alle';
+  }
+
+  function complimentPool() {
+    const list = content.compliments.length ? content.compliments : DEFAULTS.compliments;
+    return L.filterTone(list, toneNow() === 'ordsprog' ? 'ordsprog' : toneNow());
+  }
+
   function pickCompliment() {
-    return choice(content.compliments.length ? content.compliments : DEFAULTS.compliments);
+    const list = complimentPool();
+    return choice(list.length ? list : L.publicItems(DEFAULTS.compliments));
   }
 
   function questionsList() {
-    return content.questions.length ? content.questions : DEFAULTS.questions;
+    const list = content.questions.length ? content.questions : DEFAULTS.questions;
+    return L.filterTone(list, toneNow());
   }
 
   // hver ny runde får et nummer, så en gammel runde kan afbrydes midtvejs
   let runToken = 0;
 
   function dayQuestion() {
-    const d = new Date();
-    const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    let x = (key ^ 0x9e3779b9) >>> 0;
-    x = (Math.imul(x ^ (x >>> 16), 2246822507) ^ Math.imul(x ^ (x >>> 13), 3266489909)) >>> 0;
-    x = (x ^ (x >>> 16)) >>> 0;
     const list = questionsList();
-    return list[x % list.length];
+    return L.pickDaily(list, L.dayStamp(new Date()), 'q') || list[0];
   }
 
   function formatDate(d) {
@@ -901,38 +920,17 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
      af datoen (d=2026-10-12&c=a3f9z&q=b21cq). Så skriver maskinen præcis det
      samme brev hos modtageren, uden at linket bliver langt. Fingeraftrykket
      holder også hvis rækkefølgen i listerne er ændret siden. Er linjen blevet
-     rettet, så aftrykket ikke findes mere, skriver vi dagens linje i stedet. */
-  const FP_LEN = 5;                     // 36^5 muligheder — nok til at skelne 1000 linjer
+     rettet, så aftrykket ikke findes mere, siger brevet det i stedet for at
+     finde på en anden linje. */
+  const fingerprint = L.fingerprint;
+  const findByPrint = L.findByPrint;
+  const dayStamp = L.dayStamp;
+  const dateFromStamp = L.dateFromStamp;
 
-  function fingerprint(text) {
-    const t = String(text).toLowerCase().replace(/\s+/g, ' ').trim();
-    let h = 0x811c9dc5;                 // FNV-1a, 32 bit
-    for (let i = 0; i < t.length; i++) {
-      h ^= t.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return (h % 60466176).toString(36).padStart(FP_LEN, '0');
-  }
-
-  // finder linjen med det aftryk; line() er den tekst der står på brevet
-  function findByPrint(list, print, line) {
-    if (!print) return null;
-    for (let i = 0; i < list.length; i++) {
-      if (fingerprint(line(list[i])) === print) return list[i];
-    }
-    return null;
-  }
-
-  function dayStamp(d) {
-    const p = (n) => String(n).padStart(2, '0');
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  }
-
-  function dateFromStamp(s) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
-    if (!m) return null;
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    return isFinite(d.getTime()) ? d : null;
+  // delte breve slås først op i den udgivne liste, så lokale rettelser
+  // hos modtageren ikke bytter brevet ud med et andet
+  function findSharedLine(local, published, print, line) {
+    return findByPrint(published, print, line) || findByPrint(local, print, line);
   }
 
   /* ---------- svaret selv ----------
@@ -941,46 +939,29 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
      i linket som tal og bogstaver (base64url) i sit eget lille felt: r=….
      Hvert svar får et felt, så et link kan bære en hel lille samtale — og
      for lange svar afvises, for et link der knækker, er værre end ingen mail. */
-  const MAX_LINK = 1800;
-
-  function toB64url(text) {
-    const bytes = new TextEncoder().encode(text);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-
-  function fromB64url(s) {
-    if (!s) return '';
-    try {
-      const b = String(s).replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, '');
-      const bin = atob(b + '='.repeat((4 - (b.length % 4)) % 4));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      // er linket klippet over, bliver svaret sjældent læsbart — og vi vil
-      // hellere sige det højt end at gætte på, hvad der stod
-      return toB64url(text) === b ? text : null;
-    } catch (e) {
-      return null;          // se broken i readShared
-    }
-  }
+  const MAX_LINK = L.MAX_LINK;
+  const toB64url = L.toB64url;
+  const fromB64url = L.fromB64url;
 
   const complimentList = () => (content.compliments.length ? content.compliments : DEFAULTS.compliments);
 
   function readShared() {
-    let p;
-    try { p = new URLSearchParams(window.location.search); } catch (e) { return null; }
-    const cPrint = p.get('c');
-    const qPrint = p.get('q');
+    const parts = L.urlParts(window.location.href, window.location.href);
+    if (!parts) return null;
+    const cPrint = parts.c;
+    const qPrint = parts.q;
     if (!cPrint && !qPrint) return null;
-    const compliment = findByPrint(complimentList(), cPrint, lineOf);
-    const question = findByPrint(questionsList(), qPrint, (it) => it.text);
+    const compliment = findSharedLine(complimentList(), DEFAULTS.compliments, cPrint, lineOf);
+    const question = findSharedLine(
+      content.questions.length ? content.questions : DEFAULTS.questions,
+      DEFAULTS.questions,
+      qPrint,
+      (it) => it.text
+    );
 
     const replies = [];
     let broken = 0;                       // svar der ikke kunne læses igen
-    let raw = [];
-    try { raw = p.getAll('r') || []; } catch (e) { raw = []; }
+    const raw = parts.rs || [];
     for (let i = 0; i < raw.length; i++) {
       const t = fromB64url(raw[i]);
       if (t == null) { broken++; continue; }
@@ -988,7 +969,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     }
 
     return {
-      day: dateFromStamp(p.get('d')),
+      day: dateFromStamp(parts.d),
       compliment: compliment,
       question: question,
       replies: replies,
@@ -1108,40 +1089,81 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   // det der står på papiret lige nu — linket bygges af det
   let shown = null;
 
+  function announceLetter() {
+    if (!letterLive) return;
+    const bits = [];
+    if (lineDate.textContent) bits.push(lineDate.textContent);
+    if (lineCompliment.textContent) bits.push(lineCompliment.textContent);
+    if (lineQuestion.textContent) bits.push(lineQuestion.textContent);
+    if (lineNote && !lineNote.hidden && lineNote.textContent) bits.push(lineNote.textContent);
+    letterLive.textContent = bits.join('. ');
+  }
+
   async function runSequence() {
     const token = ++runToken;             // en ny runde afbryder den forrige
-    const compliment = (sharedLetter && sharedLetter.compliment) || pickCompliment();
-    const question = (sharedLetter && sharedLetter.question) || dayQuestion();
+    const shared = !!sharedLetter;
+    const compliment = shared ? sharedLetter.compliment : pickCompliment();
+    const question = shared ? sharedLetter.question : dayQuestion();
     const day = (sharedLetter && sharedLetter.day) || new Date();
     shown = { compliment: compliment, question: question, day: day };
+
+    if (lineNote) {
+      lineNote.hidden = true;
+      lineNote.textContent = '';
+    }
 
     await typeLine(lineDate, formatDate(day), token);
     if (token !== runToken) return;
     if (!state.skip) await sleep(420);
-    tape.classList.add('is-on');          // klask tapen på, lige før der skrives
-    if (audio) audio.paperSettle();
-    if (!state.skip) await sleep(380);    // lad den falde til ro, før der skrives på den
-    await typeLine(lineCompliment, lineOf(compliment), token);
-    if (token !== runToken) return;
-    if (!state.skip) await sleep(700);
-    await typeLine(lineQuestion, question.text, token);
-    if (token !== runToken) return;
-    if (!state.skip) await sleep(520);
+
+    if (compliment) {
+      tape.classList.add('is-on');          // klask tapen på, lige før der skrives
+      if (audio) audio.paperSettle();
+      if (!state.skip) await sleep(380);    // lad den falde til ro, før der skrives på den
+      await typeLine(lineCompliment, lineOf(compliment), token);
+      if (token !== runToken) return;
+      if (!state.skip) await sleep(700);
+    } else {
+      tape.classList.remove('is-on');
+      lineCompliment.textContent = '';
+    }
+
+    if (question) {
+      await typeLine(lineQuestion, question.text, token);
+      if (token !== runToken) return;
+      if (!state.skip) await sleep(520);
+    } else {
+      lineQuestion.textContent = '';
+    }
+
+    if (shared && sharedLetter.short && lineNote) {
+      const missing = [];
+      if (!compliment) missing.push('komplimentet');
+      if (!question) missing.push('spørgsmålet');
+      lineNote.hidden = false;
+      lineNote.textContent = missing.length === 2
+        ? 'Brevet i linket kan ikke findes mere — linjerne er rettet siden, det blev sendt.'
+        : missing[0].charAt(0).toUpperCase() + missing[0].slice(1) + ' i linket kan ikke findes mere — linjen er rettet siden, brevet blev sendt.';
+    }
+
     await writeReplies(token);
     if (token !== runToken) return;
     if (!state.skip) await sleep(320);
+    announceLetter();
     revealEditor();
   }
 
   /* ============================================================
      7. Start, lyd og kontroller
      ============================================================ */
-  const prefs = { music: true, sound: true };
+  const prefs = { music: false, sound: true, tone: 'alle' };
   try {
     const saved = JSON.parse(localStorage.getItem('dagensbrev') || '{}');
     if (typeof saved.music === 'boolean') prefs.music = saved.music;
     if (typeof saved.sound === 'boolean') prefs.sound = saved.sound;
+    if (typeof saved.tone === 'string') prefs.tone = saved.tone;
   } catch (e) {}
+  if (toneSelect) toneSelect.value = prefs.tone;
   const savePrefs = function () {
     try { localStorage.setItem('dagensbrev', JSON.stringify(prefs)); } catch (e) {}
   };
@@ -1184,12 +1206,27 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   }, true);
 
   // er man landet på et delt link, ligger brevet allerede og venter i maskinen
-  if (sharedLetter && !sharedLetter.short) {
+  if (sharedLetter) {
     const got = sharedLetter.replies.length > 0;
-    hint.innerHTML = got
-      ? '<span class="hint__key">&#8617;</span> et svar til dig \u2014 tryk for at l\u00e6se det'
-      : '<span class="hint__key">&#9095;</span> et brev til dig \u2014 tryk for at l\u00e6se det';
-    hint.setAttribute('aria-label', got ? 'Læs svaret' : 'Læs brevet');
+    if (sharedLetter.short) {
+      hint.innerHTML = '<span class="hint__key">&#9095;</span> brevet i linket er \u00e6ndret \u2014 tryk for at se det';
+      hint.setAttribute('aria-label', 'Læs det ændrede brev');
+    } else {
+      hint.innerHTML = got
+        ? '<span class="hint__key">&#8617;</span> et svar til dig \u2014 tryk for at l\u00e6se det'
+        : '<span class="hint__key">&#9095;</span> et brev til dig \u2014 tryk for at l\u00e6se det';
+      hint.setAttribute('aria-label', got ? 'Læs svaret' : 'Læs brevet');
+    }
+  }
+
+  if (toneSelect) {
+    toneSelect.addEventListener('change', function () {
+      prefs.tone = toneSelect.value || 'alle';
+      savePrefs();
+      if (!state.started || guest) return;
+      state.skip = false;
+      runSequence();
+    });
   }
 
   hint.addEventListener('click', begin);
@@ -1552,13 +1589,14 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   // Svarene kan ikke findes igen på et aftryk, så de følger med i linket selv.
   function letterLink(sent) {
     const base = letterBase();
-    if (!shown) return base;
-    const p = new URLSearchParams();
-    p.set('d', dayStamp(shown.day));
-    p.set('c', fingerprint(lineOf(shown.compliment)));
-    p.set('q', fingerprint(shown.question.text));
-    (sent || []).forEach(function (t) { p.append('r', toB64url(t)); });
-    return base + '?' + p.toString();
+    if (!shown || !shown.compliment || !shown.question) return base;
+    return L.buildLetterUrl(
+      base,
+      dayStamp(shown.day),
+      fingerprint(lineOf(shown.compliment)),
+      fingerprint(shown.question.text),
+      sent
+    );
   }
 
   // det der står i skrivefeltet lige nu — hendes svar, hvis hun har skrevet et
@@ -1610,9 +1648,17 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (answer) sent.push(answer);
 
     const url = letterLink(sent);
+    if (!shown || !shown.compliment || !shown.question) {
+      say('brevet mangler en linje og kan ikke sendes videre');
+      return;
+    }
 
     if (url.length > MAX_LINK) {
       say('svaret fylder for meget til et link \u2014 skriv et par s\u00e6tninger mindre');
+      return;
+    }
+
+    if (answer && !window.confirm('Svaret ligger i linket. Alle med linket kan læse det. Sende alligevel?')) {
       return;
     }
 
@@ -1635,7 +1681,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (!ok) { say('linket st\u00e5r i adresselinjen \u2014 kopi\u00e9r det derfra'); return; }
     rememberSent(url);
     say(answer
-      ? 'linket med dit svar ligger i udklipsholderen \u00b7 brevet er lagt i skuffen'
+      ? 'linket med dit svar ligger i udklipsholderen \u00b7 svaret kan læses af alle med linket'
       : 'linket til brevet ligger i udklipsholderen \u00b7 brevet er lagt i skuffen');
   });
 
@@ -1663,15 +1709,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
   // et link læses som de stumper, det blev bygget af — så skuffen kan se, om
   // et nyt link er det samme brev som et, der allerede ligger i skuffen
   function urlParts(url) {
-    try {
-      const p = new URL(url, window.location.href).searchParams;
-      return {
-        d: p.get('d') || '',
-        c: p.get('c') || '',
-        q: p.get('q') || '',
-        rs: p.getAll('r') || []
-      };
-    } catch (e) { return null; }
+    return L.urlParts(url, window.location.href);
   }
 
   function readDrawer() {
@@ -1699,14 +1737,8 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
 
   let drawer = readDrawer();
 
-  function sameLetter(a, b) { return a.d === b.d && a.c === b.c && a.q === b.q; }
-
-  // er det korte links svar begyndelsen på det langes, er det samme tråd
-  function isStartOf(short, long) {
-    if (short.rs.length > long.rs.length) return false;
-    for (let i = 0; i < short.rs.length; i++) if (short.rs[i] !== long.rs[i]) return false;
-    return true;
-  }
+  const sameLetter = L.sameLetter;
+  const isStartOf = L.isStartOf;
 
   function repliesLabel(n) {
     if (!n) return 'uden svar';
@@ -1868,6 +1900,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
       : 'skuffen er tom endnu');
     // kigger man i skuffen efter et stykke tid, hentes der lige en frisk kopi ned
     if (sync.indlogget && Date.now() - sync.sidst > 15000) syncHent(true);
+    focusFirstWithin(skuffePane, '#skuffeClose, #skuffeKode, .skuffe__open');
   }
 
   function closeDrawer() {
@@ -1943,7 +1976,10 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
       // linket peger på den adresse, brevet bliver læst fra her — ellers ville
       // et kort fra en anden maskine stå med en død adresse
       let url;
-      try { url = letterBase() + new URL(it.url, window.location.href).search; } catch (e) { continue; }
+      try {
+        const parsed = new URL(it.url, window.location.href);
+        url = letterBase() + parsed.search + parsed.hash;
+      } catch (e) { continue; }
       const at = Number(it.at);
       const dag = dateFromStamp(p.d);
       const kort = {
@@ -2248,6 +2284,25 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (!root) return;
     const target = root.querySelector(selector || 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
     if (target && target.focus) target.focus();
+  }
+
+  function trapFocus(root, e) {
+    if (!root || e.key !== 'Tab') return;
+    const nodes = Array.prototype.slice.call(root.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+    if (!nodes.length) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 
   let adminWhich = 'compliments';
@@ -2871,6 +2926,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     lineDate.textContent = '';
     lineCompliment.textContent = '';
     lineQuestion.textContent = '';
+    if (lineNote) { lineNote.hidden = true; lineNote.textContent = ''; }
     repliesBox.innerHTML = '';
     repliesBox.classList.remove('is-shown');
     repliesBox.hidden = true;
@@ -3000,6 +3056,11 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !admin.hidden) { closeAdmin(); }
+    if (!admin.hidden) trapFocus(adminPane, e);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!skuffe.hidden) trapFocus(skuffePane, e);
   });
 
   // hvis brugeren vender tilbage til fanen, og lyden er i gang
@@ -3018,5 +3079,6 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     toolbar.remove();
     skuffe.remove();
     btnSkuffe.remove();
+    if (toneSelect && toneSelect.closest('.ctl--tone')) toneSelect.closest('.ctl--tone').remove();
   }
 })();

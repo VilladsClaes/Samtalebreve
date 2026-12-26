@@ -1,14 +1,11 @@
 name: Udgiv brevet
 
-# Brevet er en flad side: index.html, app.js, data.js og style.css.
-# Hver gang main får nyt indhold, lægges filerne direkte op på GitHub Pages og
-# på webhotellet (breve.villadsclaes.dk), så begge adresser altid viser den
-# nyeste version uden at du skal gøre noget.
+# Brevet er en flad side: index.html, app.js, logic.js, data.js og style.css.
+# GitHub Pages får kun de filer, gæsten skal have. Webhotellet får også skuffen.
 
 on:
   push:
     branches: [main]
-  # så du også kan udgive manuelt fra Actions-fanen
   workflow_dispatch:
     inputs:
       opsaetning:
@@ -21,13 +18,56 @@ permissions:
   pages: write
   id-token: write
 
-# Kun én udgivelse ad gangen, og en igangværende må gerne løbe færdig.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  tjek:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hent filerne
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Kør tests
+        run: node tests/run.js
+
+      - name: Tjek versionsnumre
+        run: |
+          node -e "
+            const fs = require('fs');
+            const { execSync } = require('child_process');
+            const html = fs.readFileSync('index.html','utf8');
+            const files = ['style.css','data.js','logic.js','app.js'];
+            for (const file of files) {
+              if (!new RegExp(file.replace('.','\\\\.') + '\\\\?v=\\\\d+').test(html)) {
+                console.error(file + ' mangler ?v= i index.html');
+                process.exit(1);
+              }
+            }
+            let base = '';
+            try { base = execSync('git show origin/main:index.html', { encoding: 'utf8' }); } catch (e) { process.exit(0); }
+            function ver(src, file) {
+              const m = src.match(new RegExp(file.replace('.','\\\\.') + '\\\\?v=(\\\\d+)'));
+              return m ? Number(m[1]) : 0;
+            }
+            for (const file of files) {
+              let changed = false;
+              try { execSync('git cat-file -e origin/main:' + file); } catch (e) { changed = true; }
+              if (!changed) {
+                try { execSync('git diff --quiet origin/main -- ' + file); } catch (e) { changed = true; }
+              }
+              if (changed && ver(html, file) <= ver(base, file)) {
+                console.error(file + ' er ændret uden nyt ?v= i index.html');
+                process.exit(1);
+              }
+            }
+          "
+
   udgiv:
+    needs: tjek
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -39,23 +79,23 @@ jobs:
       - name: Klargør GitHub Pages
         uses: actions/configure-pages@v6
 
+      - name: Pak kun brevets filer
+        run: |
+          mkdir -p .pages/fonts
+          cp index.html app.js logic.js data.js style.css favicon.svg .pages/
+          cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .pages/fonts/
+
       - name: Pak siden
         uses: actions/upload-pages-artifact@v5
         with:
-          # Hele roden af repoet. Skjulte filer — .git, .github, .gitattributes —
-          # holdes automatisk ude af pakken.
-          path: .
+          path: .pages
 
       - name: Læg den op
         id: deployment
         uses: actions/deploy-pages@v5
 
-  # breve.villadsclaes.dk ligger på webhotellet hos Simply, i mappen ~/breve
-  # ved siden af public_html — der kan skuffens PHP køre. Uploaden sker her
-  # over FTP/SFTP med brugernavn+kodeord (ingen SSH-nøgle nødvendig).
-  # Det, serveren selv har skrevet (config.php og en eventuel SQLite-fil),
-  # holdes udenfor uploaden og bliver derfor heller ikke slettet.
   webhotel:
+    needs: tjek
     runs-on: ubuntu-latest
     environment:
       name: webhotel
@@ -68,20 +108,13 @@ jobs:
         env:
           OPSAETNING: ${{ inputs.opsaetning }}
         run: |
-          mkdir -p .deploy
-          opsaet=(--filter='-s skuffe/opsaet.php')
-          if [ "$OPSAETNING" = "true" ]; then opsaet=(); fi
-          rsync -rl --delete \
-            --exclude='.git/' --exclude='.github/' --exclude='.gitattributes' --exclude='.gitignore' \
-            --exclude='skuffe/config.php' --exclude='skuffe/*.sqlite' --exclude='skuffe/*.sqlite-*' \
-            --filter='-s skuffe/skema.sql' --filter='-s skuffe/config.php.example' --filter='-s *.md' \
-            "${opsaet[@]}" \
-            ./ .deploy/
+          mkdir -p .deploy/fonts .deploy/skuffe
+          cp index.html app.js logic.js data.js style.css favicon.svg web.config .deploy/
+          cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .deploy/fonts/
+          cp skuffe/api.php skuffe/.htaccess skuffe/web.config .deploy/skuffe/
+          if [ "$OPSAETNING" = "true" ]; then cp skuffe/opsaet.php .deploy/skuffe/; fi
 
-      - name: Installér lftp
-        run: sudo apt-get update && sudo apt-get install -y lftp
-
-      - name: Upload til Simply (FTP/SFTP)
+      - name: Upload til Simply
         env:
           SIMPLY_FTP_HOST: ${{ secrets.SIMPLY_FTP_HOST }}
           SIMPLY_FTP_USER: ${{ secrets.SIMPLY_FTP_USER }}
@@ -89,8 +122,21 @@ jobs:
           SIMPLY_FTP_PATH: ${{ secrets.SIMPLY_FTP_PATH }}
           SIMPLY_DEPLOY_PROTOCOL: ${{ secrets.SIMPLY_DEPLOY_PROTOCOL }}
         run: |
-          protocol="${SIMPLY_DEPLOY_PROTOCOL:-ftps}"
+          set -euo pipefail
+          if [ -z "${SIMPLY_FTP_HOST}" ] || [ -z "${SIMPLY_FTP_USER}" ] || [ -z "${SIMPLY_FTP_PASS}" ]; then
+            echo "Mangler SIMPLY_FTP_HOST, SIMPLY_FTP_USER eller SIMPLY_FTP_PASS"
+            exit 1
+          fi
+          sudo apt-get update
+          sudo apt-get install -y lftp
+          # villadsclaes.dk er Windows-hotel: kun FTPS/FTP på port 21.
+          # lftp's ftps:// er implicit TLS på port 990, og den port er lukket.
+          host="${SIMPLY_FTP_HOST:-ftp.simply.com}"
+          case "$host" in
+            *ssh.simply.com*) host="ftp.simply.com" ;;
+          esac
           remote_path="${SIMPLY_FTP_PATH:-breve}"
+          echo "Uploader med explicit FTPS til ${host}/${remote_path}"
           lftp -e "
             set cmd:fail-exit true;
             set net:max-retries 2;
@@ -98,7 +144,22 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate true;
-            open -u '$SIMPLY_FTP_USER','$SIMPLY_FTP_PASS' $protocol://$SIMPLY_FTP_HOST;
-            mirror -R --delete --verbose .deploy/ $remote_path/;
+            open -u '${SIMPLY_FTP_USER}','${SIMPLY_FTP_PASS}' ftp://${host};
+            mirror -R --delete --verbose --exclude-glob skuffe/config.php --exclude-glob skuffe/*.sqlite --exclude-glob skuffe/*.sqlite-* --exclude-glob skuffe/*.sqlite-journal .deploy/ ${remote_path}/;
             bye
           "
+
+      - name: Tjek at subdomænet viser brevet
+        run: |
+          body="$(curl -fsSL --max-time 20 https://breve.villadsclaes.dk/ || curl -fsSL --max-time 20 http://breve.villadsclaes.dk/ || true)"
+          echo "$body" | head -c 400
+          echo
+          if echo "$body" | grep -q 'X-SimplyCom-Splash\|hosted by Simply.com'; then
+            echo "breve.villadsclaes.dk viser stadig Simplys splash-side."
+            echo "Bind subdomænet til mappen ${SIMPLY_FTP_PATH:-breve} og kør udgivelsen igen."
+            exit 1
+          fi
+          if ! echo "$body" | grep -q 'Dagens brev'; then
+            echo "Svaret ligner ikke brevet."
+            exit 1
+          fi

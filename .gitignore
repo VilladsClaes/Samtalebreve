@@ -9,3 +9,4 @@ skuffe/*.sqlite-journal
 .DS_Store
 Thumbs.db
 __MACOSX/
+.vs/

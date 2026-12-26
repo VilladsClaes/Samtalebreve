@@ -6,12 +6,15 @@
   <meta name="theme-color" content="#140f0b">
   <title>Dagens brev</title>
   <meta name="description" content="Et kompliment og dagens spørgsmål, skrevet på en gammel skrivemaskine.">
-  <!-- den udgivne adresse: bruges når et brev skal sendes videre som link -->
+  <meta property="og:title" content="Dagens brev">
+  <meta property="og:description" content="Et kompliment og dagens spørgsmål, skrevet på en gammel skrivemaskine.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="da_DK">
+  <meta property="og:url" content="https://breve.villadsclaes.dk/">
+  <meta name="twitter:card" content="summary">
   <link rel="canonical" href="https://breve.villadsclaes.dk/">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
 
@@ -22,11 +25,13 @@
       <div class="sheet__edge" aria-hidden="true"></div>
 
       <article class="letter">
-        <p class="line line--date" id="lineDate" aria-hidden="true"></p>
+        <p class="sr-only" id="letterLive" aria-live="polite"></p>
+        <p class="line line--date" id="lineDate"></p>
         <div class="tape" id="tape">
           <p class="line line--compliment" id="lineCompliment"></p>
         </div>
         <p class="line line--question" id="lineQuestion"></p>
+        <p class="line line--note" id="lineNote" hidden></p>
 
         <!-- svar der er kommet tilbage: de skrives her, under spørgsmålet -->
         <section class="replies" id="replies" hidden></section>
@@ -44,7 +49,7 @@
                role="textbox" aria-multiline="true" aria-label="Dit svar"
                data-placeholder="Skriv dit svar her, som var det på en skrivemaskine …"></div>
           <div class="actions" id="actions">
-            <button type="button" id="btnPrint"><span aria-hidden="true">&#9095;</span> gem som PDF</button>
+            <button type="button" id="btnPrint"><span aria-hidden="true">&#9095;</span> print / gem som PDF</button>
             <button type="button" id="btnImage"><span aria-hidden="true">&#8681;</span> gem som billede</button>
             <button type="button" id="btnShare"><span aria-hidden="true">&#8599;</span> <span id="btnShareLabel">send videre</span></button>
           </div>
@@ -72,7 +77,16 @@
   </button>
 
   <div class="controls">
-    <button class="ctl" id="btnMusic" type="button" aria-pressed="true" title="Klaver-musik til/fra">
+    <label class="ctl ctl--tone" title="Hvilken slags brev">
+      <span class="ctl__txt">tone</span>
+      <select id="toneSelect" aria-label="Vælg brevets tone">
+        <option value="alle">alle</option>
+        <option value="let">let</option>
+        <option value="dyb">dyb</option>
+        <option value="ordsprog">ordsprog</option>
+      </select>
+    </label>
+    <button class="ctl" id="btnMusic" type="button" aria-pressed="false" title="Klaver-musik til/fra">
       <span class="ctl__ico">&#9834;</span><span class="ctl__txt">klaver</span>
     </button>
     <button class="ctl" id="btnSound" type="button" aria-pressed="true" title="Skrivemaskine-lyde til/fra">
@@ -199,7 +213,8 @@
     </div>
   </div>
 
-  <script src="data.js?v=26"></script>
-  <script src="app.js?v=35"></script>
+  <script src="data.js?v=27"></script>
+  <script src="logic.js?v=2"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>
