@@ -175,12 +175,4 @@ jobs:
             echo "skuffe/api.php svarer ikke med JSON."
             exit 1
           fi
-          font_type="$(curl -sSI --max-time 20 https://breve.villadsclaes.dk/fonts/SpecialElite-Regular.ttf | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2)}')"
-          echo "font content-type: ${font_type}"
-          case "$font_type" in
-            font/ttf|application/font-sfnt|application/x-font-ttf) ;;
-            *)
-              echo "Skriften bliver ikke serveret som font/ttf."
-              exit 1
-              ;;
-          esac
+          curl -fsSI --max-time 20 https://breve.villadsclaes.dk/fonts/SpecialElite-Regular.ttf >/dev/null

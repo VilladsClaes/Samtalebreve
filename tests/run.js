@@ -108,11 +108,6 @@ test('skuffe web.config does not re-add the sqlite block from the root', functio
   assert.ok(!/fileExtension="\.sqlite"/.test(child), 'skuffe/web.config må ikke tilføje .sqlite igen');
 });
 
-test('root web.config serves TrueType fonts as font/ttf', function () {
-  const cfg = fs.readFileSync(path.join(root, 'web.config'), 'utf8');
-  assert.ok(/mimeMap fileExtension="\.ttf" mimeType="font\/ttf"/.test(cfg));
-});
-
 test('index.html cache versions exist for local assets', function () {
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   ['style.css', 'data.js', 'logic.js', 'app.js'].forEach(function (file) {

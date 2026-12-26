@@ -93,8 +93,6 @@ ingen e-mail, ingen deling. Opsætningen står i
 
 `skuffe/config.php` indeholder databasekodeordet. Den ligger i `.gitignore`.
 På IIS lukker `web.config` for direkte hentning af `config.php` og `.sqlite`.
-Samme fil sætter også MIME-typen for `.ttf`, så Simplys Windows-hotel
-serverer skriften som `font/ttf`.
 
 ## Del-linket
 
