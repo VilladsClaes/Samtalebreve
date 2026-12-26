@@ -91,8 +91,8 @@ på dem, så de kan vises ordret også på en maskine, der aldrig har set brevet
 
 ## Domænet
 
-Brevene bygger deres links af den adresse, siden bliver åbnet på.
-`<link rel="canonical">` peger på `https://breve.villadsclaes.dk/`.
+Brevene bygger deres links af den adresse, siden bliver åbnet på. Så længe
+subdomænet ikke viser brevet, peger `<link rel="canonical">` på GitHub Pages.
 
 ## På Simply.com (hed tidligere UnoEuro)
 

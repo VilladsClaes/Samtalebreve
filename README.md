@@ -13,8 +13,8 @@ breve følger med til andre maskiner.
 
 | hvor | hvad |
 | --- | --- |
-| <https://breve.villadsclaes.dk/> | den udgivne adresse. Subdomænet peger på mappen `/breve` på webhotellet |
-| <https://villadsclaes.github.io/Samtalebreve/> | kopi uden PHP-skuffe |
+| <https://villadsclaes.github.io/Samtalebreve/> | den adresse, der viser brevet nu. `<link rel="canonical">` peger hertil, indtil subdomænet gør det samme |
+| <https://breve.villadsclaes.dk/> | webhotellet, hvor skuffens login kan virke. Subdomænet peger på mappen `/breve` |
 
 ## Filerne
 
