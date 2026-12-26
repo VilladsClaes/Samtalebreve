@@ -91,8 +91,8 @@ på dem, så de kan vises ordret også på en maskine, der aldrig har set brevet
 
 ## Domænet
 
-Brevene bygger deres links af den adresse, siden bliver åbnet på. Så længe
-subdomænet ikke viser brevet, peger `<link rel="canonical">` på GitHub Pages.
+Brevene bygger deres links af den adresse, siden bliver åbnet på.
+`<link rel="canonical">` peger på `https://breve.villadsclaes.dk/`.
 
 ## På Simply.com (hed tidligere UnoEuro)
 
@@ -120,9 +120,9 @@ siger:
 
 **Om serveren:** `villadsclaes.dk` svarer med `Microsoft-IIS/10.0`, altså
 Windows. `.htaccess` bliver ignoreret; `web.config` i roden og i `skuffe/`
-lukker i stedet for direkte hentning af `config.php` og `.sqlite`. PHP skal
-være slået til for mappen. Står webhotellet til ASP, skiftes der til PHP i
-panelet.
+lukker i stedet for direkte hentning af `config.php` og `.sqlite`, og
+sætter MIME-typen for skrifterne. PHP skal kunne køre i mappen, ellers
+bliver skuffen kun i browseren.
 
 ## Krav
 

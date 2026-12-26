@@ -82,7 +82,7 @@ jobs:
       - name: Pak kun brevets filer
         run: |
           mkdir -p .pages/fonts
-          cp index.html app.js logic.js data.js style.css favicon.svg .pages/
+          cp index.html app.js logic.js data.js style.css favicon.svg og.png apple-touch-icon.png .pages/
           cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .pages/fonts/
 
       - name: Pak siden
@@ -109,7 +109,7 @@ jobs:
           OPSAETNING: ${{ inputs.opsaetning }}
         run: |
           mkdir -p .deploy/fonts .deploy/skuffe
-          cp index.html app.js logic.js data.js style.css favicon.svg web.config .deploy/
+          cp index.html app.js logic.js data.js style.css favicon.svg og.png apple-touch-icon.png web.config .deploy/
           cp fonts/*.ttf fonts/OFL.txt fonts/OFL-CourierPrime.txt .deploy/fonts/
           cp skuffe/api.php skuffe/.htaccess skuffe/web.config .deploy/skuffe/
           if [ "$OPSAETNING" = "true" ]; then cp skuffe/opsaet.php .deploy/skuffe/; fi
@@ -144,8 +144,9 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate true;
+            set ftp:use-site-chmod false;
             open -u '${SIMPLY_FTP_USER}','${SIMPLY_FTP_PASS}' ftp://${host};
-            mirror -R --delete --verbose --exclude-glob skuffe/config.php --exclude-glob skuffe/*.sqlite --exclude-glob skuffe/*.sqlite-* --exclude-glob skuffe/*.sqlite-journal .deploy/ ${remote_path}/;
+            mirror -R --delete --no-perms --verbose --exclude-glob skuffe/config.php --exclude-glob skuffe/*.sqlite --exclude-glob skuffe/*.sqlite-* --exclude-glob skuffe/*.sqlite-journal --exclude-glob .well-known/ --exclude-glob .well-known/** .deploy/ ${remote_path}/;
             bye
           "
 
@@ -163,3 +164,23 @@ jobs:
             echo "Svaret ligner ikke brevet."
             exit 1
           fi
+          api="$(curl -sS --max-time 20 https://breve.villadsclaes.dk/skuffe/api.php?handling=hvem || true)"
+          echo "$api" | head -c 300
+          echo
+          if echo "$api" | grep -q '500.19\|duplicate collection entry'; then
+            echo "skuffe/web.config bliver afvist af IIS."
+            exit 1
+          fi
+          if ! echo "$api" | grep -q 'skuffen\|"ok"\|logget\|fejl'; then
+            echo "skuffe/api.php svarer ikke med JSON."
+            exit 1
+          fi
+          font_type="$(curl -sSI --max-time 20 https://breve.villadsclaes.dk/fonts/SpecialElite-Regular.ttf | tr -d '\r' | awk -F': ' 'tolower($1)=="content-type"{print tolower($2)}')"
+          echo "font content-type: ${font_type}"
+          case "$font_type" in
+            font/ttf|application/font-sfnt|application/x-font-ttf) ;;
+            *)
+              echo "Skriften bliver ikke serveret som font/ttf."
+              exit 1
+              ;;
+          esac

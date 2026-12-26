@@ -589,7 +589,12 @@ body {
   padding: 1px 7px 2px;
   margin-right: 8px;
 }
-.hint.is-gone { opacity: 0; pointer-events: none; }
+.hint.is-gone {
+  opacity: 0;
+  pointer-events: none;
+  animation: none;
+  visibility: hidden;
+}
 .hint:focus-visible {
   outline: 2px solid rgba(240, 226, 196, .88);
   outline-offset: 6px;
@@ -1188,6 +1193,7 @@ body {
   .sheet { animation: none; }
   .sheet__grain, .sheet__mottle { animation: none; }
   .hint { animation: none; opacity: .8; }
+  .hint.is-gone { opacity: 0; visibility: hidden; }
   .ch { transition: none; }
   .tape { opacity: 1; }
   .tape.is-on { animation: none; }

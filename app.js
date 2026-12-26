@@ -1150,6 +1150,9 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (token !== runToken) return;
     if (!state.skip) await sleep(320);
     announceLetter();
+    if (shown && shown.question) {
+      document.title = shown.question.text.replace(/\s+/g, ' ').trim() + ' — Dagens brev';
+    }
     revealEditor();
   }
 
@@ -1177,10 +1180,16 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     if (prefs.music) audio.startMusic();
   }
 
+  function hideHint() {
+    hint.classList.add('is-gone');
+    hint.setAttribute('aria-hidden', 'true');
+    hint.tabIndex = -1;
+  }
+
   function begin() {
     if (state.started) return;
     state.started = true;
-    hint.classList.add('is-gone');
+    hideHint();
     ensureAudio();
     runSequence();
   }
@@ -1667,7 +1676,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Dagens brev', text: letterText(), url: url });
+        await navigator.share({ title: document.title || 'Dagens brev', text: letterText(), url: url });
         // afbrød man delingen, blev brevet ikke sendt — så skal det ikke i skuffen
         rememberSent(url);
         say('brevet er lagt i skuffen');
@@ -1678,8 +1687,8 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     }
 
     const ok = await copyText(url);
-    if (!ok) { say('linket st\u00e5r i adresselinjen \u2014 kopi\u00e9r det derfra'); return; }
     rememberSent(url);
+    if (!ok) { say('linket st\u00e5r i adresselinjen \u2014 kopi\u00e9r det derfra'); return; }
     say(answer
       ? 'linket med dit svar ligger i udklipsholderen \u00b7 svaret kan læses af alle med linket'
       : 'linket til brevet ligger i udklipsholderen \u00b7 brevet er lagt i skuffen');
@@ -2918,7 +2927,7 @@ men kler den nye tekst på bagefter og sætter markøren tilbage på plads. */
     flushEdit();
     saveContent();
     closeAdmin();
-    hint.classList.add('is-gone');
+    hideHint();
     state.started = true;
     state.skip = false;
     state.typing = false;

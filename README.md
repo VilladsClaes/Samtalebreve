@@ -13,8 +13,8 @@ breve følger med til andre maskiner.
 
 | hvor | hvad |
 | --- | --- |
-| <https://villadsclaes.github.io/Samtalebreve/> | den adresse, der viser brevet nu. `<link rel="canonical">` peger hertil, indtil subdomænet gør det samme |
-| <https://breve.villadsclaes.dk/> | webhotellet, hvor skuffens login kan virke. Subdomænet peger på mappen `/breve` |
+| <https://breve.villadsclaes.dk/> | den udgivne adresse. Subdomænet peger på mappen `/breve` |
+| <https://villadsclaes.github.io/Samtalebreve/> | kopi uden PHP-skuffe |
 
 ## Filerne
 
@@ -26,6 +26,8 @@ breve følger med til andre maskiner.
 | `style.css` | papiret, blækket, malertapen og tastaturet — også til udskrift og reduceret bevægelse |
 | `data.js` | indholdet: `window.DATA.compliments` og `window.DATA.questions` |
 | `fonts/` | Special Elite og Courier Prime, så siden ikke henter skrift fra Google |
+| `og.png` | billedet, et delt link viser i forhåndsvisningen |
+| `favicon.svg` og `apple-touch-icon.png` | ikonet i fanen og på hjemmeskærmen |
 | `skuffe/` | den valgfrie backend (PHP + MySQL/SQLite); se [skuffe/LAES-MIG.md](skuffe/LAES-MIG.md) |
 | `tests/run.js` | små tests af link, dato og fingeraftryk: `node tests/run.js` |
 | `.github/workflows/pages.yml` | tests, GitHub Pages og upload til webhotellet |
@@ -57,7 +59,7 @@ linje i listen ikke bytter dagens spørgsmål ud.
 
 Et push til `main` sætter gang i `.github/workflows/pages.yml`. Først køres
 `node tests/run.js`. Derefter lægges brevets filer på GitHub Pages, og de
-samme filer plus `skuffe/` sendes med SFTP eller FTPS til Simply.
+samme filer plus `skuffe/` sendes med explicit FTPS til Simply.
 
 GitHub Pages får kun det, gæsten skal se: ikke `skuffe/`, ikke README og ikke
 tests. Webhotel-jobbet bruger secrets `SIMPLY_FTP_HOST`, `SIMPLY_FTP_USER`,
@@ -91,6 +93,8 @@ ingen e-mail, ingen deling. Opsætningen står i
 
 `skuffe/config.php` indeholder databasekodeordet. Den ligger i `.gitignore`.
 På IIS lukker `web.config` for direkte hentning af `config.php` og `.sqlite`.
+Samme fil sætter også MIME-typen for `.ttf`, så Simplys Windows-hotel
+serverer skriften som `font/ttf`.
 
 ## Del-linket
 
